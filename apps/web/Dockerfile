@@ -12,8 +12,9 @@ COPY apps/web/package.json apps/web/
 COPY packages/db packages/db
 RUN pnpm install --frozen-lockfile
 
+COPY packages/session.js packages/session.d.ts packages/
 COPY apps/web apps/web
-RUN NEXTAUTH_SECRET=build-only NEXTAUTH_URL=http://localhost:3000 pnpm --filter @doxie/web build
+RUN pnpm --filter @doxie/web build
 
 # Next standalone tracing omits the native Prisma engine from the pnpm store.
 RUN mkdir -p apps/web/.next/standalone/apps/web/.prisma/client && \
@@ -26,6 +27,9 @@ COPY --from=builder --chown=node:node /app/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /app/apps/web/public ./apps/web/public
 
+COPY packages/session.js ./packages/
+COPY apps/web/start.cjs ./apps/web/
+
 USER node
 EXPOSE 3000
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "apps/web/start.cjs"]

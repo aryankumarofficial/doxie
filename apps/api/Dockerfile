@@ -16,6 +16,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @doxie/db exec tsc src/index.ts --target es2019 --module commonjs --skipLibCheck --outDir dist && \
     cd packages/db && npm pkg set main=./dist/index.js
 
+COPY packages/session.js packages/session.d.ts packages/
 COPY apps/api apps/api
 RUN pnpm --filter @doxie/api build
 

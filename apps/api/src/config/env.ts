@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
 
+import { sessionConfig } from '../../../../packages/session';
+
 dotenv.config();
+export const session = sessionConfig();
 
 const envSchema = z.object({
   PORT: z.string().default('4000'),

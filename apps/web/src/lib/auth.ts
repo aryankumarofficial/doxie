@@ -5,6 +5,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import GitHubProvider from "next-auth/providers/github";
 import { compare } from "bcryptjs";
+import { sessionConfig } from "../../../../packages/session";
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
@@ -76,6 +77,12 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  // Next imports routes during builds. Read runtime settings only when used.
+  get secret() {
+    return sessionConfig().secret;
+  },
+  get useSecureCookies() {
+    return sessionConfig().secureCookie;
+  },
   debug: process.env.NODE_ENV === 'development',
 };

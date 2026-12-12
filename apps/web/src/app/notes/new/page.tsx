@@ -9,6 +9,8 @@ import ClientNotesEditor from "@/components/ClientNotesEditor";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import type { Metadata } from 'next';
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Create New Note",
   description: "Create a new rich text or markdown note with Doxie's intuitive editor",

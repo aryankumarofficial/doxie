@@ -29,7 +29,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-doxie}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-doxie_db}
       REDIS_URL: redis://redis:6379
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in the ignored .env file}
+      DOXIE_LOCAL_HTTP: ${DOXIE_LOCAL_HTTP:-false}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NODE_ENV: production
     depends_on:
@@ -42,11 +43,12 @@ services:
       dockerfile: apps/web/Dockerfile
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${DOXIE_LOCAL_HTTP:+127.0.0.1:}3000:3000"
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-doxie}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-doxie_db}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in the ignored .env file}
+      DOXIE_LOCAL_HTTP: ${DOXIE_LOCAL_HTTP:-false}
       API_URL: http://api:4000
     depends_on:
       - api
@@ -62,7 +64,6 @@ services:
       PORT: 3001
       DATABASE_URL: postgres://${POSTGRES_USER:-doxie}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-doxie_db}
       NEXTAUTH_URL: ${NEXTAUTH_URL_ADMIN:-http://localhost:3001}
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme}
       API_URL: http://api:4000
     depends_on:
       - api

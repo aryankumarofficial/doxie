@@ -20,7 +20,7 @@ cd doxie
 
 ## Run everything with Compose
 
-Create an untracked `.env` in the root. Replace both placeholders with separate random values. Use a URL-safe password because Compose inserts it into the database URL. You can generate each value with `node -p "require('crypto').randomBytes(32).toString('hex')"`.
+Create a `.env` file in the repository root. Git and Docker ignore this file. Replace both placeholders with separate random values. Use a URL-safe password because Compose inserts it into the database URL. You can generate each value with `node -p "require('crypto').randomBytes(32).toString('hex')"`.
 
 ```dotenv
 POSTGRES_USER=doxie
@@ -28,10 +28,15 @@ POSTGRES_PASSWORD=replace_with_random_hex
 POSTGRES_DB=doxie_local
 NEXTAUTH_SECRET=replace_with_another_random_hex
 NEXTAUTH_URL=http://localhost:3000
+DOXIE_LOCAL_HTTP=true
 NEXTAUTH_URL_ADMIN=http://localhost:3001
 ```
 
-Compose supplies the internal addresses for Postgres 15, Redis 7 and the API. It shares the web session secret with the API. Keep the default ports free and use a new local database. The database and Redis ports are internal to the Compose network.
+Web and API require the same generated `NEXTAUTH_SECRET` at startup. Compose reads it from the root `.env` and passes it to both services at runtime. Missing, blank and placeholder secrets are rejected. Never pass the secret as a Docker build argument.
+
+For local HTTP, set `DOXIE_LOCAL_HTTP=true` and use an origin with host `localhost`, `127.0.0.1` or `[::1]`. Compose binds the web port to IPv4 loopback when the flag is set. For HTTPS, omit the flag and set `NEXTAUTH_URL` to the HTTPS origin. HTTPS session cookies always use Secure and HttpOnly. Local HTTP keeps HttpOnly.
+
+Compose supplies the internal addresses for Postgres 15, Redis 7 and the API. Keep the default ports free and use a new local database. The database and Redis ports are internal to the Compose network.
 
 ```sh
 docker compose build
@@ -57,6 +62,7 @@ DATABASE_URL=postgresql://doxie:replace_with_random_hex@localhost:5432/doxie_loc
 REDIS_URL=redis://localhost:6379
 API_URL=http://localhost:4000
 NEXTAUTH_URL=http://localhost:3000
+DOXIE_LOCAL_HTTP=true
 NEXTAUTH_SECRET=replace_with_another_random_hex
 JWT_SECRET=replace_with_a_separate_random_hex
 ```
@@ -72,5 +78,7 @@ pnpm --filter @doxie/db db:push
 pnpm build
 pnpm dev
 ```
+
+Run `node --test tests/session.test.js` to check the session policy. With a disposable Compose database only, run `node tests/session-smoke.mjs http` to create three synthetic accounts and check private note sharing. Use `https` instead of `http` when the running services have an HTTPS origin configured. The smoke test checks cookie attributes over loopback and does not test a live TLS connection.
 
 The install already generates Prisma Client. Run `db:generate` again after schema edits. Email and password sign-in works without OAuth, billing or AI credentials. Keep secrets out of Git.

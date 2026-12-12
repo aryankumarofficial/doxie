@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { getToken } from 'next-auth/jwt';
+import { session } from '../config/env';
 
 // Extend Express Request to include user session
 declare global {
@@ -23,7 +24,7 @@ export async function isAuthenticated(
   try {
     const token = await getToken({
       req: req as any,
-      secret: process.env.NEXTAUTH_SECRET,
+      ...session,
     });
 
     if (!token || !token.id) {
