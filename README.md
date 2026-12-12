@@ -53,6 +53,20 @@ Open [the health endpoint](http://localhost:4000/health) and check for `"db":"co
 
 Run `docker compose logs api web admin` to diagnose startup problems. Stop with `docker compose down`. The Postgres volume persists across restarts, including its original credentials.
 
+## Local demo
+
+For a disposable walkthrough, set `COMPOSE_PROJECT_NAME` to a fresh, unused name in your local `.env` before running the Compose steps above. Use two Chromium profiles or a regular window and an incognito window.
+
+1. Register and sign in as `owner@example.test` in one window and `reader@example.test` in the other.
+2. As the owner, choose **New Note** and title it **Weekend project plan**. In **Rich Text**, format "A balcony herb garden" as **Heading 2**. Add checklist lines such as "☑ Measure the balcony" and "☐ Plant the herbs". Keep the note private, click **Save** and copy its URL.
+3. Open that URL as the reader. Expect a 404 page.
+4. As the owner, click **Share note**, enter the reader's email under **Share with specific people** and click **Save sharing settings**. Leave public access off.
+5. Reload the same URL as the reader. Check that the heading and checklist appear in **Preview Mode** with the read-only notice.
+
+[Owner editing the note](docs/screenshots/doxie-editor.png) · [Recipient reading the shared note](docs/screenshots/doxie-shared-note.png)
+
+When finished, confirm the disposable project name is still selected before running `docker compose down --volumes`. This deletes that project's demo data.
+
 ## Run the apps on the host
 
 Use a separate local PostgreSQL database and Redis instance listening on the host. Stop the Compose apps first to free their ports. Set these variables in the shell that runs pnpm, replacing the credentials and secrets. Compose's root `.env` does not automatically set shell variables for the workspace packages.
