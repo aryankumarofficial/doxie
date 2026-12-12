@@ -29,6 +29,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-doxie}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-doxie_db}
       REDIS_URL: redis://redis:6379
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NODE_ENV: production
     depends_on:
       - postgres

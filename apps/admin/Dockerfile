@@ -1,37 +1,25 @@
-FROM node:18-alpine AS base
-# 1. Install OpenSSL (Required for Prisma on Alpine Linux)
+FROM node:24-alpine AS base
 RUN apk add --no-cache openssl
+WORKDIR /app
 
 FROM base AS builder
-WORKDIR /app
-RUN npm install -g pnpm
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin/package.json apps/admin/
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+# The root postinstall generates Prisma Client from this schema.
+COPY packages/db packages/db
+RUN pnpm install --frozen-lockfile
 
-# 2. Copy manifest files first (Better caching)
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY apps/admin/package.json ./apps/admin/
-COPY apps/web/package.json ./apps/web/
-COPY apps/api/package.json ./apps/api/
-COPY packages/db/package.json ./packages/db/
-
-# 3. Install dependencies
-RUN pnpm install
-
-# 4. Copy source code
-COPY . .
-
-# 5. Generate Database Client
-RUN pnpm --filter @doxie/db db:generate
-
-# 6. Build the application (CHANGE THIS LINE for web/api)
+COPY apps/admin apps/admin
 RUN pnpm --filter @doxie/admin build
 
 FROM base AS runner
-WORKDIR /app
-ENV NODE_ENV production
+ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0
+COPY --from=builder --chown=node:node /app/apps/admin/.next/standalone ./
+COPY --from=builder --chown=node:node /app/apps/admin/.next/static ./apps/admin/.next/static
 
-# 7. Copy standalone build
-COPY --from=builder /app/apps/admin/.next/standalone ./
-COPY --from=builder /app/apps/admin/.next/static ./apps/admin/.next/static
-
+USER node
 EXPOSE 3001
 CMD ["node", "apps/admin/server.js"]
