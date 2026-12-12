@@ -1,15 +1,15 @@
-import React from "react";
+"use client";
+
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Hero } from "@/components/ui/hero";
 import { MotionDiv } from "@/components/ui/motion-div";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-interface HeroSectionProps {
-  isAuthenticated: boolean;
-}
-
-export function HeroSection({ isAuthenticated }: HeroSectionProps) {
+export function HeroSection() {
+  const { status } = useSession();
+  const isAuthenticated = status === "authenticated";
   return (
     <section className="relative bg-white overflow-hidden">
       {/* Abstract geometric background */}

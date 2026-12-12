@@ -1,6 +1,7 @@
 import type {NextRequest} from 'next/server';
 import {NextResponse} from 'next/server';
 import {getToken} from 'next-auth/jwt';
+import {sessionConfig} from '../../../packages/session';
 
 // Public paths configuration
 const PUBLIC_PATHS = new Set([
@@ -34,8 +35,7 @@ export async function middleware(request: NextRequest) {
     try {
         const token = await getToken({
             req: request,
-            secret: process.env.NEXTAUTH_SECRET,
-            secureCookie: process.env.NODE_ENV === 'production'
+            ...sessionConfig(),
         });
 
         // Handle missing token

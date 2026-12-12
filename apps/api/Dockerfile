@@ -1,27 +1,25 @@
-FROM node:18-alpine AS builder
+FROM node:24-alpine AS base
+RUN apk add --no-cache openssl
 WORKDIR /app
-COPY . .
-# We need to handle workspace logic in a real build, but for this Dockerfile scope we assume context is root or we copy relevant parts.
-# Since we are in a monorepo, Dockerfiles are tricky.
-# Usually we build from root context.
-# For now, I'll create a simple Dockerfile assuming independent build or appropriate context usage.
 
-# This is a placeholder for a production build
-RUN npm install -g pnpm
-COPY package.json pnpm-workspace.yaml ./
+FROM base AS builder
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/admin/package.json apps/admin/
 COPY apps/api/package.json apps/api/
-COPY packages/db/package.json packages/db/
-RUN pnpm install
-
+COPY apps/web/package.json apps/web/
+# The root postinstall generates Prisma Client from this schema.
 COPY packages/db packages/db
-RUN pnpm --filter @doxie/db db:generate
+RUN pnpm install --frozen-lockfile
 
+# Match the compiled API's CommonJS format instead of loading the workspace TypeScript entry.
+RUN pnpm --filter @doxie/db exec tsc src/index.ts --target es2019 --module commonjs --skipLibCheck --outDir dist && \
+    cd packages/db && npm pkg set main=./dist/index.js
+
+COPY packages/session.js packages/session.d.ts packages/
 COPY apps/api apps/api
 RUN pnpm --filter @doxie/api build
 
-# Create an unprivileged user to run the API
-RUN addgroup -S app && adduser -S app -G app
-RUN chown -R app:app /app
-USER app
+USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/server.js"]

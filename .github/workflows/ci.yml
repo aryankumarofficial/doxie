@@ -1,0 +1,41 @@
+name: Doxie CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Use the pnpm version pinned in package.json
+        run: |
+          corepack enable
+          pnpm --version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client
+        run: pnpm --filter @doxie/db db:generate
+      - name: Test session policy
+        run: node --test tests/session.test.js
+      - name: Build web without a session secret
+        run: pnpm --filter @doxie/web build
+      - name: Build API
+        run: pnpm --filter @doxie/api build
+      - name: Build admin
+        run: pnpm --filter @doxie/admin build
