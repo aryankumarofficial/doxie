@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { SessionProvider } from 'next-auth/react';
 import { ErrorBoundary } from 'react-error-boundary';
 
@@ -21,9 +22,13 @@ function FallbackComponent({ error }: { error: Error }) {
 }
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
+  // A guard can redirect a mounted, previously signed-in client. Re-read
+  // the session on entering login, even when the server signed us out.
+  const onLoginPage = usePathname() === '/login';
+
   return (
     <ErrorBoundary FallbackComponent={FallbackComponent}>
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider key={onLoginPage ? 'login' : 'app'}>{children}</SessionProvider>
     </ErrorBoundary>
   );
 }
