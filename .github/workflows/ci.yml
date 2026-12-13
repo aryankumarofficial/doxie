@@ -39,3 +39,59 @@ jobs:
         run: pnpm --filter @doxie/api build
       - name: Build admin
         run: pnpm --filter @doxie/admin build
+
+  session-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: doxie-session-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_DISABLE_ENV_FILE: "1"
+      DOXIE_LOCAL_HTTP: "true"
+      NEXTAUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Build production images without a session secret
+        run: |
+          docker build -t "$COMPOSE_PROJECT_NAME-api:ci" -f apps/api/Dockerfile .
+          docker build -t "$COMPOSE_PROJECT_NAME-web:ci" -f apps/web/Dockerfile .
+      - name: Install Playwright Core and Chromium
+        run: |
+          npm install --prefix tests --no-save --package-lock=false playwright-core@1.64.1
+          node tests/node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Run session browser regression in Chromium
+        id: browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          session_secret=$(openssl rand -hex 32)
+          compose() {
+            NEXTAUTH_SECRET="$session_secret" docker compose -f docker-compose.yml -f .github/compose.session.yml "$@"
+          }
+          trap 'compose down --volumes --remove-orphans' EXIT
+
+          compose up --wait --wait-timeout 90 postgres redis
+          compose run --rm --no-deps -T api pnpm --filter @doxie/db db:push --skip-generate
+          compose up --no-build --wait --wait-timeout 120 api web
+
+          # Keep Playwright request details out of the logs, even on failure.
+          if ! result=$(node tests/session-browser.cjs 2>&1); then
+            echo "Session browser regression failed" >&2
+            exit 1
+          fi
+          passed="Passed cached redirect, session loss, callback and logout checks."
+          if ! grep -Fxq "$passed" <<< "$result"; then
+            echo "Session browser regression did not complete" >&2
+            exit 1
+          fi
+          echo "$passed"
+      - name: Require a successful browser run
+        if: always()
+        env:
+          BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+        run: test "$BROWSER_OUTCOME" = success

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,7 +27,6 @@ const breakpoints = {
 
 export default function Navbar() {
     const pathname = usePathname();
-    const router = useRouter();
     const { data: session, status } = useSession();
     const isAuthenticated = status === 'authenticated';
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -105,9 +104,7 @@ export default function Navbar() {
     };
 
     const handleSignOut = async () => {
-        await signOut({ redirect: false });
-        router.push('/login');
-        router.refresh();
+        await signOut({ callbackUrl: '/login' });
     };
 
     return (

@@ -1,13 +1,12 @@
 'use client';
 
-import { FormEvent, useState, useEffect, Suspense } from 'react';
+import { FormEvent, useState, useEffect } from 'react';
 import { signIn } from 'next-auth/react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import toast, { Toaster } from 'react-hot-toast';
 
 export default function LoginClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,18 +53,19 @@ export default function LoginClient() {
       
       const result = await signIn('credentials', {
         redirect: false,
+        callbackUrl,
         email,
         password,
       });
       
-      if (result?.error) {
+      if (result?.error || !result?.url) {
         toast.error('Invalid email or password');
         return;
       }
       
-      // Successful login
-      toast.success('Logged in successfully!');
-      router.push(callbackUrl);
+      // Start a fresh router cache after sign-in. Signed-out prefetches can
+      // contain login redirects even after the session cookie has changed.
+      window.location.replace(result.url);
       
     } catch (error) {
       console.error('Login error:', error);
