@@ -1,0 +1,26 @@
+# CI only. Compose creates a separate network and Postgres volume per run.
+x-health: &health
+  interval: 2s
+  timeout: 5s
+  retries: 30
+
+services:
+  postgres:
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+  redis:
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
+  api:
+    image: ${COMPOSE_PROJECT_NAME}-api:ci
+    ports: !reset []
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.status === 200 ? 0 : 1))"]
+  web:
+    image: ${COMPOSE_PROJECT_NAME}-web:ci
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/auth/session').then(r => process.exit(r.status === 200 ? 0 : 1))"]
